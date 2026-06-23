@@ -8,7 +8,6 @@ using System.Windows.Forms;
 using iTextSharp.text.pdf;
 using iTextSharp.text.pdf.parser;
 using PdfiumViewer;
-
 using SysPath = System.IO.Path;
 
 namespace DocConvertCourt
@@ -19,6 +18,7 @@ namespace DocConvertCourt
         private readonly PageAnalyzer analyzer = new PageAnalyzer();
         private readonly FileNamer namer = new FileNamer();
         private readonly SettingsManager settings = new SettingsManager();
+
         private string? currentPdfPath;
         private string? finalPdfPath;
         private ProgressState? progress;
@@ -30,25 +30,27 @@ namespace DocConvertCourt
 
         private PreviewForm? _activePreview;
 
-        private PictureBox pbGerb;
-        private Label lblTitle;
-        private Label lblStatus;
-        private Button btnStart;
-        private Button btnSettings;
-        private Button btnHistory;
-        private Button btnHelp;
-        private Panel headerPanel;
-        private Panel footerPanel;
+        private PictureBox? pbGerb;
+        private Label? lblTitle;
+        private Label? lblStatus;
+        private Button? btnStart;
+        private Button? btnSettings;
+        private Button? btnHistory;
+        private Button? btnHelp;
+        private Panel? headerPanel;
+        private Panel? footerPanel;
 
         public MainWizardForm()
         {
             InitializeComponent();
             SetupCustomDesign();
             settings.Load();
-            namer.SetTargetFolder(settings.TargetFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+            namer.SetTargetFolder(settings.TargetFolder ??
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
             CheckForSavedProgress();
 
-            if (!string.IsNullOrEmpty(settings.DefaultSourceFolder) && Directory.Exists(settings.DefaultSourceFolder))
+            if (!string.IsNullOrEmpty(settings.DefaultSourceFolder) &&
+                Directory.Exists(settings.DefaultSourceFolder))
             {
                 _monitor = new FolderMonitor(this, settings.DefaultSourceFolder);
                 Logger.Instance.Info($"Мониторинг входной папки {settings.DefaultSourceFolder} запущен");
@@ -76,7 +78,8 @@ namespace DocConvertCourt
                         catch (Exception ex)
                         {
                             Logger.Instance.Error($"Ошибка при добавлении файла {filePath}: {ex.Message}");
-                            MessageBox.Show($"Не удалось добавить файл: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            MessageBox.Show($"Не удалось добавить файл: {ex.Message}", "Ошибка",
+                                MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }));
                     return;
@@ -92,10 +95,6 @@ namespace DocConvertCourt
             if (!_isProcessing)
             {
                 _ = ProcessPendingFilesAsync();
-            }
-            else
-            {
-                Logger.Instance.Info("Обработка уже активна, файл будет присоединён к текущему документу");
             }
         }
 
@@ -132,6 +131,7 @@ namespace DocConvertCourt
         {
             string tempFolder = SysPath.Combine(SysPath.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(tempFolder);
+
             foreach (var file in filesToProcess)
             {
                 string dest = SysPath.Combine(tempFolder, SysPath.GetFileName(file));
@@ -145,12 +145,13 @@ namespace DocConvertCourt
                 LastUpdate = DateTime.Now,
                 IsSingleFile = (filesToProcess.Count == 1)
             };
+
             if (filesToProcess.Count == 1)
             {
                 progress.SingleFilePath = SysPath.Combine(tempFolder, SysPath.GetFileName(filesToProcess[0]));
             }
-            ProgressManager.SaveProgress(progress);
 
+            ProgressManager.SaveProgress(progress);
             await StartProcessing(tempFolder, isResume: false);
 
             try { Directory.Delete(tempFolder, true); }
@@ -180,6 +181,7 @@ namespace DocConvertCourt
             catch { }
 
             headerPanel = new Panel { Dock = DockStyle.Top, Height = 100, BackColor = darkBlue };
+
             pbGerb = new PictureBox
             {
                 SizeMode = PictureBoxSizeMode.Zoom,
@@ -313,6 +315,7 @@ namespace DocConvertCourt
         {
             var originalColor = btn.BackColor;
             var originalLocation = btn.Location;
+
             btn.MouseEnter += (s, e) =>
             {
                 if (btn.BackColor != Color.FromArgb(196, 167, 71))
@@ -321,11 +324,13 @@ namespace DocConvertCourt
                     btn.BackColor = Color.FromArgb(216, 187, 91);
                 btn.Location = new Point(btn.Location.X, btn.Location.Y - 2);
             };
+
             btn.MouseLeave += (s, e) =>
             {
                 btn.BackColor = originalColor;
                 btn.Location = originalLocation;
             };
+
             btn.MouseDown += (s, e) => btn.Location = new Point(btn.Location.X, btn.Location.Y + 2);
             btn.MouseUp += (s, e) => btn.Location = originalLocation;
         }
@@ -341,10 +346,10 @@ namespace DocConvertCourt
                 "3. Если выбрано несколько файлов, они будут объединены в один документ.\n" +
                 "4. Программа определит пустые страницы и переместит их в колонку «Удалённые».\n" +
                 "5. В окне предпросмотра можно перемещать страницы между колонками (→ и ←).\n" +
-                "   Двойной клик – полноэкранный просмотр.\n" +
-                "6. Сохраните документ (заполнив все поля).\n" +
-                "7. После сохранения откроется окно с инструкцией по загрузке в КАД.\n\n" +
-                "Esc – выход из полноэкранного режима.",
+                "   Двойной клик -- полноэкранный просмотр.\n" +
+                "6. Сохраните документ (заполнив все поля) или сохраните и выгрузите на сайт.\n" +
+                "7. Для автозагрузки укажите логин/пароль в «Настройки».\n\n" +
+                "Esc -- выход из полноэкранного режима.",
                 "Справка",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
@@ -355,7 +360,7 @@ namespace DocConvertCourt
             using (var form = new Form())
             {
                 form.Text = "Настройки";
-                form.Size = new Size(450, 400);
+                form.Size = new Size(480, 460);
                 form.StartPosition = FormStartPosition.CenterParent;
                 form.FormBorderStyle = FormBorderStyle.FixedDialog;
                 form.MaximizeBox = false;
@@ -363,7 +368,6 @@ namespace DocConvertCourt
 
                 int y = 15;
 
-                // Папка входа
                 var lblInput = new Label { Text = "Папка для исходных PDF (входная):", AutoSize = true, Location = new Point(15, y) };
                 var txtInput = new TextBox { Location = new Point(15, y + 25), Width = 330, Text = settings.DefaultSourceFolder ?? "" };
                 var btnBrowseInput = new Button { Text = "Обзор", Location = new Point(355, y + 23), Size = new Size(70, 25) };
@@ -371,9 +375,9 @@ namespace DocConvertCourt
                 form.Controls.Add(lblInput);
                 form.Controls.Add(txtInput);
                 form.Controls.Add(btnBrowseInput);
+
                 y += 60;
 
-                // Папка выхода
                 var lblOutput = new Label { Text = "Папка для сохранения (выходная):", AutoSize = true, Location = new Point(15, y) };
                 var txtOutput = new TextBox { Location = new Point(15, y + 25), Width = 330, Text = settings.TargetFolder ?? "" };
                 var btnBrowseOutput = new Button { Text = "Обзор", Location = new Point(355, y + 23), Size = new Size(70, 25) };
@@ -381,9 +385,9 @@ namespace DocConvertCourt
                 form.Controls.Add(lblOutput);
                 form.Controls.Add(txtOutput);
                 form.Controls.Add(btnBrowseOutput);
+
                 y += 60;
 
-                // Управление типами документов
                 var lblTypes = new Label { Text = "Типы документов:", AutoSize = true, Location = new Point(15, y) };
                 var lbTypes = new ListBox
                 {
@@ -439,6 +443,7 @@ namespace DocConvertCourt
                 form.Controls.Add(txtNewType);
                 form.Controls.Add(btnAddType);
                 form.Controls.Add(btnRemoveType);
+
                 y += 180;
 
                 var btnOk = new Button { Text = "OK", Location = new Point(170, y), Size = new Size(80, 30), DialogResult = DialogResult.OK };
@@ -458,6 +463,7 @@ namespace DocConvertCourt
                         _monitor.Dispose();
                         _monitor = null;
                     }
+
                     if (!string.IsNullOrEmpty(settings.DefaultSourceFolder) && Directory.Exists(settings.DefaultSourceFolder))
                     {
                         _monitor = new FolderMonitor(this, settings.DefaultSourceFolder);
@@ -491,6 +497,7 @@ namespace DocConvertCourt
                 var writer = PdfWriter.GetInstance(document, fs);
                 document.Open();
                 var cb = writer.DirectContent;
+
                 for (int i = 1; i <= reader.NumberOfPages; i++)
                 {
                     if (pagesToRemove.Contains(i - 1)) continue;
@@ -500,6 +507,7 @@ namespace DocConvertCourt
                 }
                 document.Close();
             }
+
             File.Delete(inputPath);
             File.Move(tempPath, inputPath);
         }
@@ -531,6 +539,7 @@ namespace DocConvertCourt
                     {
                         int whitePixels = 0;
                         int totalPixels = bitmap.Width * bitmap.Height;
+
                         for (int x = 0; x < bitmap.Width; x++)
                         {
                             for (int y = 0; y < bitmap.Height; y++)
@@ -540,6 +549,7 @@ namespace DocConvertCourt
                                     whitePixels++;
                             }
                         }
+
                         if (whitePixels > totalPixels * 0.98)
                             empty.Add(i);
                     }
@@ -555,6 +565,7 @@ namespace DocConvertCourt
             {
                 var res = MessageBox.Show($"Обнаружен незавершённый процесс от {progress.LastUpdate:HH:mm dd.MM.yyyy}\nШаг: {progress.CurrentStep}\nПродолжить?",
                     "Восстановление прогресса", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
                 if (res == DialogResult.Yes)
                 {
                     if (progress.IsSingleFile && !string.IsNullOrEmpty(progress.SingleFilePath))
@@ -567,6 +578,7 @@ namespace DocConvertCourt
                         ProgressManager.ClearProgress();
                         return;
                     }
+
                     namer.SetTargetFolder(progress.TargetFolder);
                     ContinueFromStep(progress.CurrentStep);
                 }
@@ -599,10 +611,12 @@ namespace DocConvertCourt
                 ofd.Filter = "PDF files (*.pdf)|*.pdf|All files (*.*)|*.*";
                 ofd.Multiselect = true;
                 ofd.RestoreDirectory = true;
+
                 if (!string.IsNullOrEmpty(settings.DefaultSourceFolder) && Directory.Exists(settings.DefaultSourceFolder))
                     ofd.InitialDirectory = settings.DefaultSourceFolder;
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
+
                 var selected = ofd.FileNames.ToList();
                 if (selected.Count == 0) return;
 
@@ -612,6 +626,7 @@ namespace DocConvertCourt
                         if (!_pendingFiles.Contains(f))
                             _pendingFiles.Add(f);
                 }
+
                 await ProcessPendingFilesAsync();
             }
         }
@@ -626,6 +641,7 @@ namespace DocConvertCourt
                     return;
                 }
             }
+
             await StartNewProcess();
         }
 
@@ -638,12 +654,15 @@ namespace DocConvertCourt
                     progress = new ProgressState { SourceFolder = folder, CurrentStep = 0, LastUpdate = DateTime.Now };
                     ProgressManager.SaveProgress(progress);
                 }
+
                 currentPdfPath = merger.Merge(folder, OnFileError);
                 Logger.Instance.Info("Объединение PDF завершено");
+
                 progress.CurrentStep = 1;
                 progress.TempPdfPath = currentPdfPath;
                 progress.LastUpdate = DateTime.Now;
                 ProgressManager.SaveProgress(progress);
+
                 await AfterMerge(folder, currentPdfPath, isResume);
             }
             catch (Exception ex) when (ex.Message.Contains("отменена пользователем"))
@@ -662,7 +681,8 @@ namespace DocConvertCourt
 
         private bool OnFileError(string fileName, int index)
         {
-            var res = MessageBox.Show($"Ошибка в файле:\n{fileName}\nПропустить?", "Ошибка файла", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
+            var res = MessageBox.Show($"Ошибка в файле:\n{fileName}\nПропустить?", "Ошибка файла",
+                MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
             if (res == DialogResult.Yes) return true;
             if (res == DialogResult.No) return false;
             throw new Exception("Операция отменена пользователем");
@@ -686,7 +706,7 @@ namespace DocConvertCourt
         private async Task AfterAutoClean(string pdfPath, List<int> keptPages, List<int> emptyPages, bool isResume)
         {
             List<int> finalKept = null;
-            bool saveOnly = false;
+            bool uploadNow = false;
 
             while (true)
             {
@@ -701,19 +721,23 @@ namespace DocConvertCourt
                     _activePreview = null;
                     return;
                 }
-                saveOnly = true;
+
+                uploadNow = (result == DialogResult.Yes);
                 finalKept = preview.GetKeptPages();
 
                 if (finalKept != null && finalKept.Count > 0)
                     break;
 
-                MessageBox.Show("Вы удалили все страницы. Невозможно сохранить пустой документ. Оставьте хотя бы одну страницу.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Вы удалили все страницы. Невозможно сохранить пустой документ. Оставьте хотя бы одну страницу.",
+                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+
             _activePreview = null;
 
             if (finalKept == null || finalKept.Count == 0)
             {
-                MessageBox.Show("Ошибка: не удалось получить список страниц.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ошибка: не удалось получить список страниц.", "Ошибка",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
                 ProgressManager.ClearProgress();
                 return;
             }
@@ -722,30 +746,80 @@ namespace DocConvertCourt
             if (toRemove.Count > 0)
                 DeletePagesFromPdf(pdfPath, toRemove);
 
-            // --- Имя файла ---
+            bool namingCompleted = false;
             string fileName = null;
             string caseNumberStr = null;
             string yearStr = null;
             string docType = null;
             string person = null;
 
-            using (var nameForm = new FileNameForm(settings))
+            while (!namingCompleted)
             {
-                if (nameForm.ShowDialog() != DialogResult.OK)
+                using (var nameForm = new FileNameForm(settings))
                 {
-                    ProgressManager.ClearProgress();
-                    return;
+                    if (nameForm.ShowDialog() != DialogResult.OK)
+                    {
+                        ProgressManager.ClearProgress();
+                        return;
+                    }
+
+                    caseNumberStr = nameForm.GetCaseNumber();
+                    yearStr = nameForm.GetYear();
+                    docType = nameForm.GetDocType();
+                    person = nameForm.GetPerson();
+
+                    try
+                    {
+                        if (!int.TryParse(caseNumberStr, out int num) || num < 1 || num > 999999)
+                        {
+                            MessageBox.Show("Номер дела должен быть числом от 1 до 999999.", "Ошибка",
+                                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            continue;
+                        }
+
+                        if (!int.TryParse(yearStr, out int year) || year < 2000 || year > 2100)
+                        {
+                            MessageBox.Show("Введите корректный год (2000--2100).", "Ошибка",
+                                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            continue;
+                        }
+
+                        if (string.IsNullOrWhiteSpace(docType))
+                        {
+                            MessageBox.Show("Введите тип документа.", "Ошибка",
+                                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            continue;
+                        }
+
+                        if (string.IsNullOrWhiteSpace(person))
+                        {
+                            MessageBox.Show("Введите наименование лица.", "Ошибка",
+                                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            continue;
+                        }
+
+                        string date = DateTime.Now.ToString("dd.MM.yyyy");
+                        fileName = $"А19-{caseNumberStr}-{yearStr}-{docType}-{person}-{date}.pdf";
+
+                        if (!settings.DocumentTypes.Contains(docType))
+                        {
+                            settings.DocumentTypes.Add(docType);
+                            settings.Save();
+                        }
+
+                        namingCompleted = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Instance.Error($"Ошибка при формировании имени файла: {ex.Message}");
+                        MessageBox.Show($"Ошибка при формировании имени файла: {ex.Message}", "Ошибка",
+                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
                 }
-                fileName = nameForm.GetFileName();
-                caseNumberStr = nameForm.GetCaseNumber();
-                yearStr = nameForm.GetYear();
-                docType = nameForm.GetDocType();
-                person = nameForm.GetPerson();
             }
 
-            if (string.IsNullOrEmpty(fileName))
+            if (string.IsNullOrEmpty(fileName) || string.IsNullOrEmpty(caseNumberStr))
             {
-                MessageBox.Show("Не удалось сформировать имя файла.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 ProgressManager.ClearProgress();
                 return;
             }
@@ -753,8 +827,9 @@ namespace DocConvertCourt
             int caseNumber = int.Parse(caseNumberStr);
             int currentYear = int.Parse(yearStr);
 
-            // --- Папки ---
-            string baseDir = settings.TargetFolder ?? SysPath.GetDirectoryName(pdfPath) ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            string baseDir = settings.TargetFolder ?? SysPath.GetDirectoryName(pdfPath) ??
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+
             string caseFolderName = $"А19-{caseNumber}-{currentYear}";
             string caseFolder = SysPath.Combine(baseDir, caseFolderName);
             Directory.CreateDirectory(caseFolder);
@@ -766,47 +841,41 @@ namespace DocConvertCourt
             string fullPath = SysPath.Combine(dateFolder, fileName);
             fullPath = namer.GetUniqueFilePath(fullPath);
             File.Copy(pdfPath, fullPath, overwrite: true);
+
             finalPdfPath = fullPath;
             Logger.Instance.Info($"Файл сохранён: {finalPdfPath}");
 
-            // ---- ВСПЛЫВАЮЩЕЕ ОКНО СО ССЫЛКОЙ И ИНСТРУКЦИЕЙ ----
-            string caseNumberForSite = $"А19-{caseNumber}/{currentYear}";
-            string documentTitle = analyzer.GetDocumentTitle(finalPdfPath);
-            string link = "https://kad.arbitr.ru";
+            string message =
+                $"Файл успешно сохранён:\n{finalPdfPath}\n\n" +
+                $"Для загрузки документа в КАД:\n" +
+                $"1. Откройте КАД (нажмите 'Да' для перехода)\n" +
+                $"2. Найдите дело А19-{caseNumber}/{currentYear}\n" +
+                $"3. В карточке дела найдите документ\n" +
+                $"4. Нажмите «Редактировать»\n" +
+                $"5. Загрузите файл и сохраните.\n\n" +
+                $"Нажмите 'Да', чтобы открыть КАД.\n" +
+                $"Нажмите 'Нет', чтобы продолжить.";
 
-            DialogResult resultDialog = MessageBox.Show(
-                $"Файл успешно сохранён:\n{fullPath}\n\n" +
-                "Для загрузки документа в КАД:\n" +
-                "1. Откройте КАД (нажмите 'Да' для перехода)\n" +
-                $"2. Найдите дело {caseNumberForSite}\n" +
-                $"3. В карточке дела найдите документ:\n   \"{documentTitle}\"\n" +
-                "4. Нажмите «Редактировать» (плюсик)\n" +
-                "5. Загрузите файл и сохраните.\n\n" +
-                "Нажмите 'Да', чтобы открыть КАД.\n" +
-                "Нажмите 'Нет', чтобы продолжить.",
-                "Загрузка в КАД",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Information);
+            var resultDialog = MessageBox.Show(message, "Загрузка в КАД",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Information);
 
             if (resultDialog == DialogResult.Yes)
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = link,
-                        UseShellExecute = true
-                    });
+                    System.Diagnostics.Process.Start("https://kad.arbitr.ru");
                 }
                 catch (Exception ex)
                 {
-                    Logger.Instance.Error($"Не удалось открыть ссылку: {ex.Message}");
-                    MessageBox.Show($"Не удалось открыть браузер: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Logger.Instance.Warning($"Не удалось открыть браузер: {ex.Message}");
+                    MessageBox.Show("Не удалось открыть браузер. Откройте КАД вручную.",
+                        "Предупреждение", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
 
             if (currentPdfPath != null && File.Exists(currentPdfPath))
                 File.Delete(currentPdfPath);
+
             ProgressManager.ClearProgress();
         }
 
@@ -814,25 +883,54 @@ namespace DocConvertCourt
         {
             if (isResume)
             {
+                bool namingCompleted = false;
                 string fileName = null;
                 string caseNumberStr = null;
                 string yearStr = null;
 
-                using (var nameForm = new FileNameForm(settings))
+                while (!namingCompleted)
                 {
-                    if (nameForm.ShowDialog() != DialogResult.OK)
+                    using (var nameForm = new FileNameForm(settings))
                     {
-                        ProgressManager.ClearProgress();
-                        return;
+                        if (nameForm.ShowDialog() != DialogResult.OK)
+                        {
+                            ProgressManager.ClearProgress();
+                            return;
+                        }
+
+                        caseNumberStr = nameForm.GetCaseNumber();
+                        yearStr = nameForm.GetYear();
+
+                        try
+                        {
+                            if (!int.TryParse(caseNumberStr, out int num) || num < 1 || num > 999999)
+                            {
+                                MessageBox.Show("Номер дела должен быть числом от 1 до 999999.", "Ошибка",
+                                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                continue;
+                            }
+
+                            if (!int.TryParse(yearStr, out int year) || year < 2000 || year > 2100)
+                            {
+                                MessageBox.Show("Введите корректный год (2000--2100).", "Ошибка",
+                                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                continue;
+                            }
+
+                            fileName = nameForm.GetFileName();
+                            namingCompleted = true;
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.Instance.Error($"Ошибка при формировании имени файла: {ex.Message}");
+                            MessageBox.Show($"Ошибка при формировании имени файла: {ex.Message}", "Ошибка",
+                                MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
                     }
-                    fileName = nameForm.GetFileName();
-                    caseNumberStr = nameForm.GetCaseNumber();
-                    yearStr = nameForm.GetYear();
                 }
 
-                if (string.IsNullOrEmpty(fileName))
+                if (string.IsNullOrEmpty(fileName) || string.IsNullOrEmpty(caseNumberStr))
                 {
-                    MessageBox.Show("Не удалось сформировать имя файла.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     ProgressManager.ClearProgress();
                     return;
                 }
@@ -840,7 +938,9 @@ namespace DocConvertCourt
                 int caseNumber = int.Parse(caseNumberStr);
                 int currentYear = int.Parse(yearStr);
 
-                string baseDir = settings.TargetFolder ?? SysPath.GetDirectoryName(pdfPath) ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                string baseDir = settings.TargetFolder ?? SysPath.GetDirectoryName(pdfPath) ??
+                    Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+
                 string caseFolderName = $"А19-{caseNumber}-{currentYear}";
                 string caseFolder = SysPath.Combine(baseDir, caseFolderName);
                 Directory.CreateDirectory(caseFolder);
@@ -852,44 +952,12 @@ namespace DocConvertCourt
                 string fullPath = SysPath.Combine(dateFolder, fileName);
                 fullPath = namer.GetUniqueFilePath(fullPath);
                 File.Copy(pdfPath, fullPath, overwrite: true);
+
                 finalPdfPath = fullPath;
                 Logger.Instance.Info($"Файл сохранён при восстановлении: {finalPdfPath}");
 
-                // ---- ВСПЛЫВАЮЩЕЕ ОКНО ПРИ ВОССТАНОВЛЕНИИ ----
-                string caseNumberForSite = $"А19-{caseNumber}/{currentYear}";
-                string documentTitle = analyzer.GetDocumentTitle(finalPdfPath);
-                string link = "https://kad.arbitr.ru";
-
-                DialogResult resultDialog = MessageBox.Show(
-                    $"Файл успешно сохранён:\n{fullPath}\n\n" +
-                    "Для загрузки документа в КАД:\n" +
-                    "1. Откройте КАД (нажмите 'Да' для перехода)\n" +
-                    $"2. Найдите дело {caseNumberForSite}\n" +
-                    $"3. В карточке дела найдите документ:\n   \"{documentTitle}\"\n" +
-                    "4. Нажмите «Редактировать» (плюсик)\n" +
-                    "5. Загрузите файл и сохраните.\n\n" +
-                    "Нажмите 'Да', чтобы открыть КАД.\n" +
-                    "Нажмите 'Нет', чтобы продолжить.",
-                    "Загрузка в КАД",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Information);
-
-                if (resultDialog == DialogResult.Yes)
-                {
-                    try
-                    {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                        {
-                            FileName = link,
-                            UseShellExecute = true
-                        });
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.Instance.Error($"Не удалось открыть ссылку: {ex.Message}");
-                        MessageBox.Show($"Не удалось открыть браузер: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                }
+                MessageBox.Show($"Файл сохранён:\n{finalPdfPath}", "Успех",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 ProgressManager.ClearProgress();
             }
